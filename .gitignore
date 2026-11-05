@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+target/
+.idea/
+.vscode/
+.classpath
+.project
+.settings/
+*.log
