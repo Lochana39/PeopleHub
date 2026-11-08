@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: peoplehub-backend
+
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/peoplehub?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USERNAME:peoplehub_user}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
