@@ -14,5 +14,7 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     boolean existsByDepartmentId(Long departmentId);
 
+    boolean existsByIdAndDepartmentId(Long id, Long departmentId);
+
     long countByDepartmentId(Long departmentId);
 }
