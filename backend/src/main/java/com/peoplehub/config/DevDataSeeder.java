@@ -2,10 +2,12 @@ package com.peoplehub.config;
 
 import java.time.LocalDate;
 
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,12 +19,14 @@ import com.peoplehub.repository.DepartmentRepository;
 import com.peoplehub.repository.DesignationRepository;
 import com.peoplehub.repository.EmployeeRepository;
 
+
 /**
  * Fills an EMPTY database with demo data. Runs only when the "dev" profile is active,
  * so it never touches a production database.
  */
 @Component
 @Profile("dev")
+@Order(1)
 public class DevDataSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DevDataSeeder.class);

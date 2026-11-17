@@ -8,6 +8,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.peoplehub.dto.AccountCredentials;
+import com.peoplehub.dto.EmployeeCreateRequest;
+import com.peoplehub.dto.EmployeeCreatedResponse;
 import com.peoplehub.dto.EmployeeRequest;
 import com.peoplehub.dto.EmployeeResponse;
 import com.peoplehub.dto.EmployeeStatusRequest;
@@ -16,6 +19,7 @@ import com.peoplehub.entity.Department;
 import com.peoplehub.entity.Designation;
 import com.peoplehub.entity.Employee;
 import com.peoplehub.entity.EmployeeStatus;
+import com.peoplehub.entity.Role;
 import com.peoplehub.exception.BadRequestException;
 import com.peoplehub.exception.BusinessRuleException;
 import com.peoplehub.exception.DuplicateResourceException;
@@ -25,6 +29,7 @@ import com.peoplehub.repository.DepartmentRepository;
 import com.peoplehub.repository.DesignationRepository;
 import com.peoplehub.repository.EmployeeRepository;
 import com.peoplehub.repository.EmployeeSpecifications;
+import com.peoplehub.security.SecurityUtils;
 import com.peoplehub.validation.PageRequestFactory;
 
 @Service
@@ -37,15 +42,18 @@ public class EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
     private final DesignationRepository designationRepository;
+    private final AccountService accountService;
     private final EmployeeMapper mapper;
 
     public EmployeeService(EmployeeRepository employeeRepository,
                            DepartmentRepository departmentRepository,
                            DesignationRepository designationRepository,
+                           AccountService accountService,
                            EmployeeMapper mapper) {
         this.employeeRepository = employeeRepository;
         this.departmentRepository = departmentRepository;
         this.designationRepository = designationRepository;
+        this.accountService = accountService;
         this.mapper = mapper;
     }
 
@@ -65,7 +73,10 @@ public class EmployeeService {
     }
 
     @Transactional
-    public EmployeeResponse create(EmployeeRequest request) {
+    public EmployeeCreatedResponse create(EmployeeCreateRequest request) {
+        Role role = request.role() == null ? Role.EMPLOYEE : request.role();
+        accountService.assertCanAssign(role);
+
         String code = request.employeeCode().trim().toUpperCase();
         String email = request.email().trim().toLowerCase();
 
@@ -84,13 +95,16 @@ public class EmployeeService {
                 email, request.joiningDate(), department, designation);
         employee.setPhone(normalize(request.phone()));
         employee.setAddress(normalize(request.address()));
+        Employee saved = employeeRepository.save(employee);
 
-        return mapper.toResponse(employeeRepository.save(employee));
+        AccountCredentials account = accountService.createAccountFor(saved, role);
+        return new EmployeeCreatedResponse(mapper.toResponse(saved), account);
     }
 
     @Transactional
     public EmployeeResponse update(Long id, EmployeeRequest request) {
         Employee employee = findOrThrow(id);
+        accountService.assertActorMayManage(id, false);
 
         String code = request.employeeCode().trim().toUpperCase();
         String email = request.email().trim().toLowerCase();
@@ -120,6 +134,7 @@ public class EmployeeService {
         employee.setJoiningDate(request.joiningDate());
         employee.setDepartment(department);
         employee.setDesignation(designation);
+        accountService.syncEmail(id, email);
 
         return mapper.toResponse(employeeRepository.save(employee));
     }
@@ -127,10 +142,17 @@ public class EmployeeService {
     @Transactional
     public EmployeeResponse changeStatus(Long id, EmployeeStatusRequest request) {
         Employee employee = findOrThrow(id);
+        accountService.assertActorMayManage(id, true);
 
-        if (request.status() == EmployeeStatus.INACTIVE && departmentRepository.existsByHeadId(id)) {
-            throw new BusinessRuleException("This employee is a department head. "
-                    + "Assign a different head before deactivating them.");
+        if (request.status() == EmployeeStatus.INACTIVE) {
+            if (id.equals(SecurityUtils.currentEmployeeId())) {
+                throw new BusinessRuleException("You cannot deactivate your own account");
+            }
+            if (departmentRepository.existsByHeadId(id)) {
+                throw new BusinessRuleException("This employee is a department head. "
+                        + "Assign a different head before deactivating them.");
+            }
+            accountService.assertNotLastActiveAdmin(id);
         }
 
         employee.setStatus(request.status());

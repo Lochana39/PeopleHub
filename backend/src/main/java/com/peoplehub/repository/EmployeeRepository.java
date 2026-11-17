@@ -1,5 +1,7 @@
 package com.peoplehub.repository;
 
+import java.util.Optional;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -15,6 +17,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSp
     @Override
     @EntityGraph(attributePaths = {"department", "designation"})
     Page<Employee> findAll(Specification<Employee> spec, Pageable pageable);
+
+    Optional<Employee> findByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCase(String email);
 

@@ -2,6 +2,8 @@ package com.peoplehub.controller;
 
 import java.net.URI;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -14,11 +16,17 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import com.peoplehub.dto.AccountCredentials;
+import com.peoplehub.dto.AuthUserResponse;
+import com.peoplehub.dto.EmployeeCreateRequest;
+import com.peoplehub.dto.EmployeeCreatedResponse;
 import com.peoplehub.dto.EmployeeRequest;
 import com.peoplehub.dto.EmployeeResponse;
 import com.peoplehub.dto.EmployeeStatusRequest;
 import com.peoplehub.dto.PageResponse;
+import com.peoplehub.dto.RoleRequest;
 import com.peoplehub.entity.EmployeeStatus;
+import com.peoplehub.service.AccountService;
 import com.peoplehub.service.EmployeeService;
 
 import jakarta.validation.Valid;
@@ -28,9 +36,11 @@ import jakarta.validation.Valid;
 public class EmployeeController {
 
     private final EmployeeService employeeService;
+    private final AccountService accountService;
 
-    public EmployeeController(EmployeeService employeeService) {
+    public EmployeeController(EmployeeService employeeService, AccountService accountService) {
         this.employeeService = employeeService;
+        this.accountService = accountService;
     }
 
     @GetMapping
@@ -52,11 +62,14 @@ public class EmployeeController {
     }
 
     @PostMapping
-    public ResponseEntity<EmployeeResponse> create(@Valid @RequestBody EmployeeRequest request) {
-        EmployeeResponse created = employeeService.create(request);
+    public ResponseEntity<EmployeeCreatedResponse> create(@Valid @RequestBody EmployeeCreateRequest request) {
+        EmployeeCreatedResponse created = employeeService.create(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("/{id}").buildAndExpand(created.id()).toUri();
-        return ResponseEntity.created(location).body(created);
+                .path("/{id}").buildAndExpand(created.employee().id()).toUri();
+        // The response holds a temporary password, so it must never be cached.
+        return ResponseEntity.created(location)
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(created);
     }
 
     @PutMapping("/{id}")
@@ -69,5 +82,20 @@ public class EmployeeController {
     public EmployeeResponse changeStatus(@PathVariable("id") Long id,
                                          @Valid @RequestBody EmployeeStatusRequest request) {
         return employeeService.changeStatus(id, request);
+    }
+
+    @PostMapping("/{id}/account")
+    public ResponseEntity<AccountCredentials> createAccount(@PathVariable("id") Long id,
+                                                            @Valid @RequestBody RoleRequest request) {
+        AccountCredentials credentials = accountService.createAccount(id, request.role());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(credentials);
+    }
+
+    @PatchMapping("/{id}/role")
+    public AuthUserResponse changeRole(@PathVariable("id") Long id,
+                                       @Valid @RequestBody RoleRequest request) {
+        return accountService.changeRole(id, request.role());
     }
 }
