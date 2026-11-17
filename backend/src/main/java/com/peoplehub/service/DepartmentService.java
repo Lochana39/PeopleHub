@@ -29,13 +29,16 @@ public class DepartmentService {
     private final DepartmentRepository departmentRepository;
     private final EmployeeRepository employeeRepository;
     private final DepartmentMapper mapper;
+    private final AuditService auditService;
 
     public DepartmentService(DepartmentRepository departmentRepository,
                              EmployeeRepository employeeRepository,
-                             DepartmentMapper mapper) {
+                             DepartmentMapper mapper,
+                             AuditService auditService) {
         this.departmentRepository = departmentRepository;
         this.employeeRepository = employeeRepository;
         this.mapper = mapper;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -63,8 +66,10 @@ public class DepartmentService {
             throw new BusinessRuleException("A department head can only be assigned after the department "
                     + "has employees. Create the department first, then update it.");
         }
-        Department department = new Department(name, normalize(request.description()));
-        return toResponse(departmentRepository.save(department));
+        Department department = departmentRepository.save(new Department(name, normalize(request.description())));
+        auditService.record("DEPARTMENT_CREATED", "Department", department.getId(),
+                "Created department " + name);
+        return toResponse(department);
     }
 
     @Transactional
@@ -80,7 +85,9 @@ public class DepartmentService {
         department.setDescription(normalize(request.description()));
         department.setHead(resolveHead(request.headEmployeeId(), id));
 
-        return toResponse(departmentRepository.save(department));
+        Department saved = departmentRepository.save(department);
+        auditService.record("DEPARTMENT_UPDATED", "Department", id, "Updated department " + name);
+        return toResponse(saved);
     }
 
     @Transactional
@@ -90,7 +97,9 @@ public class DepartmentService {
             throw new BusinessRuleException("Cannot delete a department that still has employees. "
                     + "Move or deactivate them first.");
         }
+        String name = department.getName();
         departmentRepository.delete(department);
+        auditService.record("DEPARTMENT_DELETED", "Department", id, "Deleted department " + name);
     }
 
     private Employee resolveHead(Long headEmployeeId, Long departmentId) {

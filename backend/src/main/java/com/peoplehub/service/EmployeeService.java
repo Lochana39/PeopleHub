@@ -1,7 +1,9 @@
 package com.peoplehub.service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -43,17 +45,20 @@ public class EmployeeService {
     private final DepartmentRepository departmentRepository;
     private final DesignationRepository designationRepository;
     private final AccountService accountService;
+    private final AuditService auditService;
     private final EmployeeMapper mapper;
 
     public EmployeeService(EmployeeRepository employeeRepository,
                            DepartmentRepository departmentRepository,
                            DesignationRepository designationRepository,
                            AccountService accountService,
+                           AuditService auditService,
                            EmployeeMapper mapper) {
         this.employeeRepository = employeeRepository;
         this.departmentRepository = departmentRepository;
         this.designationRepository = designationRepository;
         this.accountService = accountService;
+        this.auditService = auditService;
         this.mapper = mapper;
     }
 
@@ -98,6 +103,8 @@ public class EmployeeService {
         Employee saved = employeeRepository.save(employee);
 
         AccountCredentials account = accountService.createAccountFor(saved, role);
+        auditService.record("EMPLOYEE_CREATED", "Employee", saved.getId(),
+                "Created employee " + code + " with a " + role + " account");
         return new EmployeeCreatedResponse(mapper.toResponse(saved), account);
     }
 
@@ -126,17 +133,37 @@ public class EmployeeService {
                     + "Assign a different head before moving them to another department.");
         }
 
-        employee.setFirstName(request.firstName().trim());
-        employee.setLastName(request.lastName().trim());
+        String firstName = request.firstName().trim();
+        String lastName = request.lastName().trim();
+        String phone = normalize(request.phone());
+        String address = normalize(request.address());
+
+        List<String> changes = new ArrayList<>();
+        track(changes, "firstName", employee.getFirstName(), firstName);
+        track(changes, "lastName", employee.getLastName(), lastName);
+        track(changes, "email", employee.getEmail(), email);
+        track(changes, "phone", employee.getPhone(), phone);
+        track(changes, "address", employee.getAddress(), address);
+        track(changes, "joiningDate", employee.getJoiningDate(), request.joiningDate());
+        track(changes, "department", employee.getDepartment().getId(), department.getId());
+        track(changes, "designation", employee.getDesignation().getId(), designation.getId());
+
+        employee.setFirstName(firstName);
+        employee.setLastName(lastName);
         employee.setEmail(email);
-        employee.setPhone(normalize(request.phone()));
-        employee.setAddress(normalize(request.address()));
+        employee.setPhone(phone);
+        employee.setAddress(address);
         employee.setJoiningDate(request.joiningDate());
         employee.setDepartment(department);
         employee.setDesignation(designation);
         accountService.syncEmail(id, email);
 
-        return mapper.toResponse(employeeRepository.save(employee));
+        Employee saved = employeeRepository.save(employee);
+        if (!changes.isEmpty()) {
+            auditService.record("EMPLOYEE_UPDATED", "Employee", id,
+                    "Changed " + code + ": " + String.join(", ", changes));
+        }
+        return mapper.toResponse(saved);
     }
 
     @Transactional
@@ -155,8 +182,22 @@ public class EmployeeService {
             accountService.assertNotLastActiveAdmin(id);
         }
 
+        EmployeeStatus previous = employee.getStatus();
         employee.setStatus(request.status());
-        return mapper.toResponse(employeeRepository.save(employee));
+        Employee saved = employeeRepository.save(employee);
+
+        if (previous != request.status()) {
+            auditService.record("EMPLOYEE_STATUS_CHANGED", "Employee", id,
+                    "Status of " + employee.getEmployeeCode() + " changed from "
+                            + previous + " to " + request.status());
+        }
+        return mapper.toResponse(saved);
+    }
+
+    private static void track(List<String> changes, String field, Object before, Object after) {
+        if (!Objects.equals(before, after)) {
+            changes.add(field);
+        }
     }
 
     private void validateJoiningDate(LocalDate joiningDate) {

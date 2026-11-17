@@ -50,10 +50,11 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login",
+                                "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/api/v1/auth/**").authenticated()
-                        .requestMatchers("/api/v1/me/**").authenticated()
+                        .requestMatchers("/api/v1/audit-logs/**").hasRole("ADMIN")
 
                         // Directory data: ADMIN and HR may read, only ADMIN may change departments/designations.
                         .requestMatchers(HttpMethod.GET, "/api/v1/departments/**", "/api/v1/designations/**")

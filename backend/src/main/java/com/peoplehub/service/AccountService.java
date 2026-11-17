@@ -26,12 +26,14 @@ public class AccountService {
     private final UserRepository userRepository;
     private final EmployeeRepository employeeRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
     public AccountService(UserRepository userRepository, EmployeeRepository employeeRepository,
-                          PasswordEncoder passwordEncoder) {
+                          PasswordEncoder passwordEncoder, AuditService auditService) {
         this.userRepository = userRepository;
         this.employeeRepository = employeeRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditService = auditService;
     }
 
     /** ADMIN may assign any role. HR may only assign EMPLOYEE. */
@@ -97,6 +99,8 @@ public class AccountService {
         user.setMustChangePassword(true);
         userRepository.save(user);
 
+        auditService.record("ACCOUNT_CREATED", "User", user.getId(),
+                "Login account created for " + employee.getEmployeeCode() + " with role " + role);
         return new AccountCredentials(user.getId(), user.getEmail(), role, temporaryPassword, true);
     }
 
@@ -111,7 +115,10 @@ public class AccountService {
             assertNotLastActiveAdmin(employeeId);
         }
 
+        Role oldRole = user.getRole();
         user.setRole(newRole);
+        auditService.record("ROLE_CHANGED", "User", user.getId(),
+                "Role of " + user.getEmployee().getEmployeeCode() + " changed from " + oldRole + " to " + newRole);
         return AuthUserResponse.from(user);
     }
 }
