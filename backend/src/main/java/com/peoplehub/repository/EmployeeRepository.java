@@ -8,8 +8,13 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.peoplehub.entity.Employee;
+
+import jakarta.persistence.LockModeType;
 
 public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSpecificationExecutor<Employee> {
 
@@ -17,6 +22,11 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSp
     @Override
     @EntityGraph(attributePaths = {"department", "designation"})
     Page<Employee> findAll(Specification<Employee> spec, Pageable pageable);
+
+    /** Locks the row until the transaction ends, so leave actions of one employee run one after another. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from Employee e where e.id = :id")
+    Optional<Employee> findByIdForUpdate(@Param("id") Long id);
 
     Optional<Employee> findByEmailIgnoreCase(String email);
 

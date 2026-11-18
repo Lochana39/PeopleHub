@@ -58,6 +58,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/attendance/check-in", "/api/v1/attendance/check-out",
                                 "/api/v1/attendance/me", "/api/v1/attendance/me/**").authenticated()
                         .requestMatchers("/api/v1/attendance/**").hasAnyRole("ADMIN", "HR")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/leave-types/**", "/api/v1/holidays/**")
+                        .authenticated()
+                        .requestMatchers("/api/v1/leave-types/**", "/api/v1/holidays/**").hasRole("ADMIN")
 
                         // Directory data: ADMIN and HR may read, only ADMIN may change departments/designations.
                         .requestMatchers(HttpMethod.GET, "/api/v1/departments/**", "/api/v1/designations/**")
