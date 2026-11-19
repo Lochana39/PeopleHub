@@ -9,6 +9,8 @@ public record AttendanceSummaryRow(
         int presentDays,
         int lateDays,
         int halfDays,
+        int leaveDays,
+        int absentDays,
         int missingCheckOuts,
         long totalWorkedMinutes) {
 }

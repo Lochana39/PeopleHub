@@ -8,11 +8,13 @@ import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -33,6 +35,9 @@ import com.peoplehub.entity.Attendance;
 import com.peoplehub.entity.AttendanceStatus;
 import com.peoplehub.entity.Employee;
 import com.peoplehub.entity.EmployeeStatus;
+import com.peoplehub.entity.Holiday;
+import com.peoplehub.entity.LeaveRequest;
+import com.peoplehub.entity.LeaveStatus;
 import com.peoplehub.exception.BadRequestException;
 import com.peoplehub.exception.BusinessRuleException;
 import com.peoplehub.exception.ResourceNotFoundException;
@@ -41,6 +46,8 @@ import com.peoplehub.repository.AttendanceRepository;
 import com.peoplehub.repository.AttendanceSpecifications;
 import com.peoplehub.repository.EmployeeRepository;
 import com.peoplehub.repository.EmployeeSpecifications;
+import com.peoplehub.repository.HolidayRepository;
+import com.peoplehub.repository.LeaveRequestRepository;
 import com.peoplehub.security.SecurityUtils;
 import com.peoplehub.validation.PageRequestFactory;
 
@@ -51,17 +58,23 @@ public class AttendanceService {
 
     private final AttendanceRepository attendanceRepository;
     private final EmployeeRepository employeeRepository;
+    private final HolidayRepository holidayRepository;
+    private final LeaveRequestRepository leaveRequestRepository;
     private final AttendanceMapper mapper;
     private final AttendancePolicy policy;
     private final AuditService auditService;
 
     public AttendanceService(AttendanceRepository attendanceRepository,
                              EmployeeRepository employeeRepository,
+                             HolidayRepository holidayRepository,
+                             LeaveRequestRepository leaveRequestRepository,
                              AttendanceMapper mapper,
                              AttendancePolicy policy,
                              AuditService auditService) {
         this.attendanceRepository = attendanceRepository;
         this.employeeRepository = employeeRepository;
+        this.holidayRepository = holidayRepository;
+        this.leaveRequestRepository = leaveRequestRepository;
         this.mapper = mapper;
         this.policy = policy;
         this.auditService = auditService;
@@ -171,10 +184,14 @@ public class AttendanceService {
 
     private AttendanceMonthlyReport buildReport(YearMonth month, Long departmentId, Long employeeId) {
         LocalDate today = policy.today();
+        LocalDate monthStart = month.atDay(1);
+        LocalDate monthEnd = month.atEndOfMonth();
+        // Days after today have not happened yet, so they are never counted as absent or as leave.
+        LocalDate elapsedEnd = monthEnd.isAfter(today) ? today : monthEnd;
 
         List<Attendance> records = attendanceRepository.findAll(
-                AttendanceSpecifications.filter(employeeId, departmentId, month.atDay(1),
-                        month.atEndOfMonth(), null, false, today),
+                AttendanceSpecifications.filter(employeeId, departmentId, monthStart, monthEnd,
+                        null, false, today),
                 Sort.by("workDate"));
 
         // Everyone who should appear: active employees, plus anyone who has a record in this month.
@@ -190,18 +207,67 @@ public class AttendanceService {
         }
         records.forEach(r -> employees.putIfAbsent(r.getEmployee().getId(), r.getEmployee()));
 
-        Map<Long, List<Attendance>> byEmployee = records.stream()
+        // Working days so far this month: weekdays that are not holidays.
+        Set<LocalDate> holidays = holidayRepository
+                .findByHolidayDateBetweenOrderByHolidayDate(monthStart, monthEnd)
+                .stream().map(Holiday::getHolidayDate).collect(Collectors.toSet());
+        List<LocalDate> workingDays = new ArrayList<>();
+        for (LocalDate day = monthStart; !day.isAfter(elapsedEnd); day = day.plusDays(1)) {
+            DayOfWeek weekday = day.getDayOfWeek();
+            boolean weekend = weekday == DayOfWeek.SATURDAY || weekday == DayOfWeek.SUNDAY;
+            if (!weekend && !holidays.contains(day)) {
+                workingDays.add(day);
+            }
+        }
+
+        Map<Long, List<Attendance>> recordsByEmployee = records.stream()
                 .collect(Collectors.groupingBy(r -> r.getEmployee().getId()));
+        Map<Long, List<LeaveRequest>> leavesByEmployee = leaveRequestRepository
+                .findByStatusOverlapping(LeaveStatus.APPROVED, monthStart, monthEnd).stream()
+                .filter(leave -> employees.containsKey(leave.getEmployee().getId()))
+                .collect(Collectors.groupingBy(leave -> leave.getEmployee().getId()));
 
         List<AttendanceSummaryRow> rows = employees.values().stream()
-                .map(e -> toRow(e, byEmployee.getOrDefault(e.getId(), List.of()), today))
+                .map(e -> toRow(e,
+                        recordsByEmployee.getOrDefault(e.getId(), List.of()),
+                        leavesByEmployee.getOrDefault(e.getId(), List.of()),
+                        workingDays, monthStart, elapsedEnd, today))
                 .sorted(Comparator.comparing(AttendanceSummaryRow::fullName))
                 .toList();
 
-        return new AttendanceMonthlyReport(month.toString(), workingDays(month, today), rows);
+        return new AttendanceMonthlyReport(month.toString(), workingDays.size(), rows);
     }
 
-    private AttendanceSummaryRow toRow(Employee employee, List<Attendance> records, LocalDate today) {
+    private AttendanceSummaryRow toRow(Employee employee, List<Attendance> records, List<LeaveRequest> leaves,
+                                       List<LocalDate> workingDays, LocalDate monthStart,
+                                       LocalDate elapsedEnd, LocalDate today) {
+        // Days this employee was expected to work: working days on or after the joining date.
+        Set<LocalDate> expected = workingDays.stream()
+                .filter(day -> !day.isBefore(employee.getJoiningDate()))
+                .collect(Collectors.toSet());
+
+        Set<LocalDate> recorded = records.stream()
+                .map(Attendance::getWorkDate)
+                .filter(expected::contains)
+                .collect(Collectors.toSet());
+
+        // Approved leave days that fall on expected working days, up to today.
+        Set<LocalDate> leaveDates = new HashSet<>();
+        for (LeaveRequest leave : leaves) {
+            LocalDate first = leave.getStartDate().isAfter(monthStart) ? leave.getStartDate() : monthStart;
+            LocalDate last = leave.getEndDate().isBefore(elapsedEnd) ? leave.getEndDate() : elapsedEnd;
+            for (LocalDate day = first; !day.isAfter(last); day = day.plusDays(1)) {
+                if (expected.contains(day)) {
+                    leaveDates.add(day);
+                }
+            }
+        }
+
+        // A day counts once, even if the employee checked in during approved leave.
+        Set<LocalDate> covered = new HashSet<>(recorded);
+        covered.addAll(leaveDates);
+        int absent = expected.size() - covered.size();
+
         int present = (int) records.stream().filter(r -> r.getStatus() == AttendanceStatus.PRESENT).count();
         int late = (int) records.stream().filter(r -> r.getStatus() == AttendanceStatus.LATE).count();
         int half = (int) records.stream().filter(r -> r.getStatus() == AttendanceStatus.HALF_DAY).count();
@@ -215,20 +281,7 @@ public class AttendanceService {
         return new AttendanceSummaryRow(employee.getId(), employee.getEmployeeCode(),
                 employee.getFirstName() + " " + employee.getLastName(),
                 employee.getDepartment().getName(),
-                records.size(), present, late, half, missing, worked);
-    }
-
-    /** Weekdays from the 1st of the month up to today (or the month's end). Holidays are not counted yet. */
-    private int workingDays(YearMonth month, LocalDate today) {
-        LocalDate end = month.atEndOfMonth().isAfter(today) ? today : month.atEndOfMonth();
-        int count = 0;
-        for (LocalDate day = month.atDay(1); !day.isAfter(end); day = day.plusDays(1)) {
-            DayOfWeek weekday = day.getDayOfWeek();
-            if (weekday != DayOfWeek.SATURDAY && weekday != DayOfWeek.SUNDAY) {
-                count++;
-            }
-        }
-        return count;
+                records.size(), present, late, half, leaveDates.size(), absent, missing, worked);
     }
 
     private YearMonth parseMonth(String month) {
