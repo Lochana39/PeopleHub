@@ -62,6 +62,8 @@ public class SecurityConfig {
                         .authenticated()
                         .requestMatchers("/api/v1/leave-types/**", "/api/v1/holidays/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/leaves").hasAnyRole("ADMIN", "HR")
+                        .requestMatchers("/api/v1/dashboard/admin").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/dashboard/hr").hasAnyRole("ADMIN", "HR")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/leaves/*/approve", "/api/v1/leaves/*/reject")
                                 .hasAnyRole("ADMIN", "HR")
 

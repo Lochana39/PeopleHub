@@ -59,6 +59,12 @@ public class AttendancePolicy {
         return date.atTime(time).atZone(zone).toInstant();
     }
 
+    /** True once the time of day (in the application time zone) is past work start plus the grace period. */
+    public boolean graceEnded(Instant instant) {
+        LocalTime time = instant.atZone(zone).toLocalTime();
+        return time.isAfter(workStart.plusMinutes(graceMinutes));
+    }
+
     public AttendanceStatus statusFor(Instant checkIn, Instant checkOut) {
         if (checkOut != null && Duration.between(checkIn, checkOut).toMinutes() < halfDayMinutes) {
             return AttendanceStatus.HALF_DAY;
