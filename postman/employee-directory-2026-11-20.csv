@@ -1,0 +1,18 @@
+﻿Employee Code,First Name,Last Name,Email,Department,Designation,Joining Date,Status
+EMP-000,Asha,Admin,asha.admin@peoplehub.test,Engineering,System Administrator,2022-01-03,ACTIVE
+EMP-001,Arun,Kumar,arun.kumar@peoplehub.test,Engineering,Engineering Manager,2023-04-10,ACTIVE
+EMP-002,Divya,Menon,divya.menon@peoplehub.test,Engineering,Software Engineer,2024-01-15,ACTIVE
+EMP-003,Karthik,Raj,karthik.raj@peoplehub.test,Engineering,Software Engineer,2024-07-01,ACTIVE
+EMP-004,Meena,Iyer,meena.iyer@peoplehub.test,Engineering,QA Engineer,2025-02-17,ACTIVE
+EMP-005,Priya,Sharma,priya.sharma@peoplehub.test,Human Resources,HR Manager,2022-09-05,ACTIVE
+EMP-006,Suresh,Babu,suresh.babu@peoplehub.test,Human Resources,HR Executive,2025-06-02,ACTIVE
+EMP-007,Anita,Das,anita.das@peoplehub.test,Finance,Finance Manager,2021-11-22,ACTIVE
+EMP-008,Ravi,Nair,ravi.nair@peoplehub.test,Finance,Accountant,2024-03-11,ACTIVE
+EMP-009,Lakshmi,Narayanan,lakshmi.narayanan@peoplehub.test,Sales,Sales Manager,2022-02-14,ACTIVE
+EMP-010,Vikram,Patel,vikram.patel@peoplehub.test,Sales,Sales Executive,2025-01-06,ACTIVE
+EMP-011,Sneha,Reddy,sneha.reddy@peoplehub.test,Sales,Sales Executive,2025-08-18,ACTIVE
+EMP-012,Manoj,Pillai,manoj.pillai@peoplehub.test,Engineering,Software Engineer,2023-10-09,INACTIVE
+EMP-020,Rohan,Mehta,rohan.m@peoplehub.test,Engineering,Software Engineer,2026-11-02,ACTIVE
+EMP-021,Sunita,Rao,sunita.rao@peoplehub.test,Human Resources,HR Manager,2026-11-02,ACTIVE
+EMP-022,Tara,Nair,tara.nair@peoplehub.test,Engineering,Software Engineer,2026-11-02,ACTIVE
+EMP-030,Nikhil,Verma,nikhil.verma@peoplehub.test,Engineering,Software Engineer,2026-11-02,INACTIVE

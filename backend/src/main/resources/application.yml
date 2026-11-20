@@ -34,3 +34,11 @@ peoplehub:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   seed:
     password: ${SEED_PASSWORD:}
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:true}
+    tags-sorter: alpha
+    operations-sorter: alpha

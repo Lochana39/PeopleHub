@@ -53,6 +53,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login",
                                 "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html",
+                                "/swagger-ui/**").permitAll()
                         .requestMatchers("/api/v1/auth/**").authenticated()
                         .requestMatchers("/api/v1/audit-logs/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/attendance/check-in", "/api/v1/attendance/check-out",
@@ -64,6 +66,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/leaves").hasAnyRole("ADMIN", "HR")
                         .requestMatchers("/api/v1/dashboard/admin").hasRole("ADMIN")
                         .requestMatchers("/api/v1/dashboard/hr").hasAnyRole("ADMIN", "HR")
+                        .requestMatchers("/api/v1/reports/**").hasAnyRole("ADMIN", "HR")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/leaves/*/approve", "/api/v1/leaves/*/reject")
                                 .hasAnyRole("ADMIN", "HR")
 
