@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:peoplehub-test;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+peoplehub:
+  security:
+    jwt:
+      # Test-only value. It is never used by the real application.
+      secret: test-only-secret-test-only-secret-test-only-secret-1234
+      expiration-minutes: 60
+  cors:
+    allowed-origins: http://localhost:5173
+  seed:
+    password: ""
