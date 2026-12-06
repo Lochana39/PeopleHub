@@ -1,0 +1,45 @@
+/* ---------- Attendance ---------- */
+.today-card { display: flex; justify-content: space-between; align-items: center; gap: var(--space-5); flex-wrap: wrap; margin-bottom: var(--space-5); }
+.today-title { font-size: var(--fs-xl); margin: var(--space-1) 0; }
+.today-times { display: flex; gap: var(--space-6); flex-wrap: wrap; margin-top: var(--space-4); }
+.time-block-label { font-size: var(--fs-xs); color: var(--color-text-muted); margin-bottom: 2px; }
+.time-block-value { font-size: var(--fs-lg); font-weight: var(--fw-medium); }
+.month-field { max-width: 220px; margin-bottom: var(--space-4); }
+.section-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-4); }
+.section-heading .section-title { margin-bottom: 0; }
+
+/* ---------- Tables ---------- */
+.truncate { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status-note { margin-top: 4px; font-size: var(--fs-xs); color: var(--color-text-muted); white-space: normal; max-width: 240px; }
+
+/* ---------- Leave balance ---------- */
+.balance-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); }
+.balance-card { display: flex; flex-direction: column; gap: var(--space-3); }
+.balance-card h3 { font-size: var(--fs-md); }
+.balance-number { font-size: var(--fs-2xl); font-weight: var(--fw-bold); line-height: 1; }
+.balance-unit { color: var(--color-text-muted); font-size: var(--fs-sm); margin-left: var(--space-1); }
+.balance-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); text-align: center; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.balance-stats strong { display: block; font-size: var(--fs-md); color: var(--color-text); }
+.legend { display: flex; gap: var(--space-4); font-size: var(--fs-xs); color: var(--color-text-muted); }
+.legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.legend-used { background: var(--color-primary); }
+.legend-pending { background: #93c5fd; }
+
+.progress { display: flex; height: 8px; background: var(--color-neutral-soft); border-radius: var(--radius-full); overflow: hidden; }
+.progress-used { background: var(--color-primary); }
+.progress-pending { background: #93c5fd; }
+
+/* ---------- Apply for leave ---------- */
+.summary-box {
+  display: flex; flex-direction: column; gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--color-primary-soft); border: 1px solid #bfdbfe; border-radius: var(--radius-md);
+  font-size: var(--fs-sm);
+}
+.summary-box.is-warning { background: var(--color-warning-soft); border-color: #fde68a; }
+.summary-box strong { font-weight: var(--fw-medium); }
+
+@media (max-width: 600px) {
+  .today-times { gap: var(--space-4); }
+  .truncate { max-width: 160px; }
+}
