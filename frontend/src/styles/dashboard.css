@@ -1,0 +1,85 @@
+/* ---------- Layout ---------- */
+.dashboard-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5); margin-bottom: var(--space-5);
+}
+.dashboard-grid > * { min-width: 0; }
+.dashboard-top {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: var(--space-5); margin-bottom: var(--space-5);
+}
+.dashboard-top > * { min-width: 0; }
+.dashboard-top .today-card { margin-bottom: 0; }
+
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.card-head .section-title { margin-bottom: 0; }
+.card-note { margin-top: var(--space-3); font-size: var(--fs-xs); color: var(--color-text-muted); }
+
+.stat-link { display: block; color: inherit; text-decoration: none; border-radius: var(--radius-lg); }
+.stat-link .card { transition: border-color var(--transition), box-shadow var(--transition); }
+.stat-link:hover .card { border-color: var(--color-primary); box-shadow: var(--shadow-md); }
+
+/* ---------- Lists ---------- */
+.item-list { list-style: none; margin: 0; padding: 0; }
+.item-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); }
+.item-row:last-child { border-bottom: 0; }
+.item-main { flex: 1; min-width: 0; }
+.item-main .cell-title,
+.item-main .cell-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.profile-facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3) var(--space-4); margin-top: var(--space-4); font-size: var(--fs-sm); }
+.profile-facts dt { color: var(--color-text-muted); font-size: var(--fs-xs); }
+.profile-facts dd { margin: 0; font-weight: var(--fw-medium); overflow-wrap: anywhere; }
+
+/* ---------- 7-day chart ---------- */
+.chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); }
+.chart-col { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.chart-bar-area {
+  width: 100%; height: 170px; padding-top: 24px;
+  display: flex; align-items: flex-end; justify-content: center;
+  border-bottom: 1px solid var(--color-border);
+}
+.chart-bar {
+  position: relative; width: 70%; max-width: 44px; min-height: 2px;
+  display: flex; flex-direction: column;
+}
+.chart-value {
+  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+  margin-bottom: 2px; font-size: var(--fs-xs); font-weight: var(--fw-medium);
+}
+.chart-seg { flex-basis: 0; min-height: 2px; }
+.chart-seg:first-of-type { border-radius: 6px 6px 0 0; }
+.seg-ontime { background: var(--color-success); }
+.seg-late { background: #f59e0b; }
+.seg-half { background: #8b5cf6; }
+.chart-off { margin: auto; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.chart-label { margin-top: 6px; font-size: var(--fs-xs); color: var(--color-text-muted); text-align: center; }
+.chart-label small { display: block; }
+.legend-ontime { background: var(--color-success); }
+.legend-late { background: #f59e0b; }
+.legend-half { background: #8b5cf6; }
+
+/* ---------- Department bars ---------- */
+.bar-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.bar-row {
+  display: grid; grid-template-columns: minmax(80px, 140px) minmax(0, 1fr) 32px;
+  align-items: center; gap: var(--space-3);
+  color: inherit; text-decoration: none; font-size: var(--fs-sm);
+}
+.bar-row:hover .bar-label { color: var(--color-primary); }
+.bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 10px; background: var(--color-neutral-soft); border-radius: var(--radius-full); overflow: hidden; }
+.bar-fill { display: block; height: 100%; min-width: 2px; background: var(--color-primary); border-radius: var(--radius-full); }
+.bar-count { text-align: right; font-weight: var(--fw-medium); }
+
+/* ---------- Reports ---------- */
+.report-intro { margin-bottom: var(--space-4); color: var(--color-text-muted); font-size: var(--fs-sm); }
+
+@media (max-width: 1000px) {
+  .dashboard-grid, .dashboard-top { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .chart-bar-area { height: 140px; }
+  .bar-row { grid-template-columns: minmax(70px, 110px) minmax(0, 1fr) 28px; }
+  .profile-facts { grid-template-columns: 1fr; }
+}

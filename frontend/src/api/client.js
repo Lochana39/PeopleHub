@@ -65,9 +65,22 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+// A failed file download arrives as a Blob. Turn it back into the JSON error the server sent.
+async function readBlobError(error) {
+  const body = error?.response?.data;
+  if (typeof Blob !== 'undefined' && body instanceof Blob) {
+    try {
+      error.response.data = JSON.parse(await body.text());
+    } catch {
+      error.response.data = null;
+    }
+  }
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    await readBlobError(error);
     const apiError = toApiError(error);
     const isLoginRequest = String(error?.config?.url ?? '').includes('/auth/login');
 

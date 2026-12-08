@@ -1,0 +1,36 @@
+/* ---------- Tabs ---------- */
+.segmented {
+  display: inline-flex; gap: 2px; max-width: 100%;
+  padding: 3px;
+  background: var(--color-neutral-soft);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+}
+.segment {
+  padding: 6px var(--space-4);
+  background: transparent; border: none;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm); font-weight: var(--fw-medium);
+  color: var(--color-text-muted); white-space: nowrap;
+}
+.segment:hover { color: var(--color-text); }
+.segment.is-active { background: var(--color-surface); color: var(--color-primary); box-shadow: var(--shadow-sm); }
+
+/* ---------- Checkbox ---------- */
+.checkbox-field { display: flex; flex-direction: column; gap: var(--space-1); }
+.checkbox { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--fs-sm); cursor: pointer; }
+.checkbox input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--color-primary); }
+
+/* ---------- Filters ---------- */
+.inline-field { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); color: var(--color-text-muted); }
+.inline-field .input { width: auto; }
+.toolbar .checkbox-field { justify-content: center; }
+.table-note { margin-top: var(--space-3); font-size: var(--fs-xs); color: var(--color-text-muted); }
+
+.number-cell { text-align: right; }
+.table th.number-cell { text-align: right; }
+
+@media (max-width: 700px) {
+  .inline-field { flex: 1 1 140px; }
+  .inline-field .input { flex: 1; width: 100%; }
+}

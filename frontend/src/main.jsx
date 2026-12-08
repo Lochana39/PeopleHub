@@ -9,6 +9,8 @@ import './styles/forms.css';
 import './styles/auth.css';
 import './styles/data.css';
 import './styles/pages.css';
+import './styles/admin.css';
+import './styles/dashboard.css';
 import App from './App.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import AuthProvider from './context/AuthProvider.jsx';
